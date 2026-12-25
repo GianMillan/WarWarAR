@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101014">
+<title>War War RA — Prototype</title>
+<style>
+:root{--bg:#101014;--panel:#1b1b22;--ink:#f4f0df;--muted:#aaa59a;--red:#ff5b58;--blue:#58a9ff;--lime:#c6f36b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+button,select{font:inherit;color:inherit}button{border:2px solid var(--ink);background:#25252c;border-radius:10px;padding:11px 13px;box-shadow:3px 3px 0 #000;touch-action:manipulation}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}button:disabled{opacity:.45}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:900px;margin:auto;padding:10px;gap:9px}
+header{display:flex;align-items:center;justify-content:space-between;border:2px dashed #77736b;padding:8px 10px;background:#17171d}
+.logo{font-weight:1000;letter-spacing:1px;font-size:clamp(18px,5vw,25px);text-shadow:2px 2px #8b3535}.tag{font-size:10px;color:var(--lime);border:1px solid var(--lime);padding:4px 6px}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.stat{background:var(--panel);border:1px dashed #777;padding:7px;text-align:center}.stat small{display:block;color:var(--muted);font-size:9px}.stat b{font-size:17px}
+#stage{position:relative;flex:1;min-height:220px;overflow:hidden;border:3px solid var(--ink);border-radius:7px;background:#c9c5b7}
+#camera,#gameCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#camera{display:none;background:#222}#gameCanvas{touch-action:none}
+#paperHud{position:absolute;inset:0;pointer-events:none}
+#crosshair{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);border:2px dashed #171717;border-radius:50%}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#171717}
+#crosshair:before{width:2px;height:42px;left:11px;top:-9px}#crosshair:after{height:2px;width:42px;top:11px;left:-9px}
+#modeLabel{position:absolute;top:8px;left:8px;background:#fff9;border:2px solid #222;color:#222;padding:5px 7px;font-size:11px;font-weight:bold}
+#hint{position:absolute;bottom:8px;left:8px;right:8px;text-align:center;color:#111;background:#fff9;padding:5px;font-size:10px}
+#menu{display:flex;gap:7px;flex-wrap:wrap}#menu button{flex:1;min-width:90px}
+#bottom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+#fire{background:#a92f35;border-color:#fff;font-weight:1000;font-size:19px;min-height:62px}
+#switch{background:#38382b}#calibrate{background:#25384b}
+#message{min-height:18px;color:var(--lime);font-size:11px;text-align:center}
+#equipment{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel);padding:8px;border:1px dashed #777;font-size:11px}
+#equipment button{padding:7px 9px}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+#modalCard{width:min(440px,100%);max-height:85dvh;overflow:auto;background:#e9e4d4;color:#191919;border:3px solid #191919;box-shadow:7px 7px 0 #000;padding:17px;transform:rotate(-.4deg)}
+#modalCard h2{margin:0 0 10px;font-size:20px}#modalCard p{font-size:12px;line-height:1.5}
+#modalCard button{background:#222;color:#fff;border-color:#fff;margin-top:8px}
+#modalCard .close{float:right;margin:0;padding:5px 9px}
+#modeSelect{width:100%;padding:10px;background:#24242b;border:2px solid #aaa;border-radius:8px}
+@media(min-width:650px){#app{padding:16px}#stage{min-height:300px}#fire{max-width:240px;justify-self:center;width:100%}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="logo">✎ WAR WAR RA</div><div class="tag">PAPER ARENA · PROTOTYPE</div></header>
+<div id="stats">
+ <div class="stat"><small>HP</small><b id="hp">200</b></div>
+ <div class="stat"><small>ELIMS</small><b id="elims">0</b></div>
+ <div class="stat"><small>TIME</small><b id="time">5:00</b></div>
+ <div class="stat"><small>XP</small><b id="xp">0</b></div>
+</div>
+<div id="stage">
+ <video id="camera" autoplay playsinline muted></video>
+ <canvas id="gameCanvas"></canvas>
+ <div id="paperHud"><div id="modeLabel">VIRTUAL ARENA</div><div id="crosshair"></div><div id="hint">Tilt your phone to aim · Tap FIRE to tag a target</div></div>
+</div>
+<div id="menu">
+ <button id="modeBtn">MODE: VIRTUAL</button>
+ <button id="cameraBtn">START CAMERA</button>
+ <button id="motionBtn">ENABLE MOTION</button>
+ <button id="infoBtn">HOW TO PLAY</button>
+</div>
+<div id="equipment"><span>✎ EQUIPPED: <b id="equipName">PAPER PULSE</b></span><button id="switch">CHANGE DESIGN</button></div>
+<div id="bottom">
+ <button id="calibrate">CALIBRATE AIM</button>
+ <button id="fire">FIRE ✦</button>
+ <button id="reset">RESET MATCH</button>
+</div>
+<div id="message" aria-live="polite">Prototype ready. Multiplayer is not connected.</div>
+</div>
+<div id="modal"><div id="modalCard"><button class="close" id="closeModal">X</button><h2 id="modalTitle">HOW TO PLAY</h2><div id="modalText"></div></div></div>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);
+const canvas=$('gameCanvas'),ctx=canvas.getContext('2d'),video=$('camera');
+let mode='virtual',stream=null,motionOn=false,baseAlpha=null,baseBeta=null,alpha=0,beta=0;
+let hp=200,elims=0,xp=0,seconds=300,targets=[],equip=0,lastShot=0,gameTimer=null;
+const designs=['PAPER PULSE','CRAYON COMET','NOTEBOOK NOVA','PENCIL POP'];
+const say=t=>$('message').textContent=t;
+function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0);draw()}
+window.addEventListener('resize',resize);
+function targetSet(){targets=[];for(let i=0;i<5;i++)targets.push({x:.17+Math.random()*.66,y:.18+Math.random()*.62,r:19+Math.random()*7,alive:true,phase:Math.random()*6})}
+function paperText(text,x,y,size=13,align='center'){ctx.save();ctx.font=`bold ${size}px monospace`;ctx.textAlign=align;ctx.lineWidth=2;ctx.strokeStyle='#171717';ctx.fillStyle='#171717';ctx.strokeText(text,x,y);ctx.fillText(text,x,y);ctx.restore()}
+function doodleTarget(x,y,r,phase){ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(phase)*.07);ctx.lineWidth=3;ctx.strokeStyle='#171717';ctx.fillStyle='#f4e7b8';ctx.beginPath();ctx.moveTo(-r,-r*.7);ctx.lineTo(r*.8,-r);ctx.lineTo(r,r*.65);ctx.lineTo(-r*.7,r);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,0,r*.48,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.25,0);ctx.lineTo(r*.25,0);ctx.moveTo(0,-r*.25);ctx.lineTo(0,r*.25);ctx.stroke();paperText('TAG',0,r+15,9);ctx.restore()}
+function draw(){if(!ctx)return;const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);
+ if(mode==='virtual'){
+  ctx.fillStyle='#d5d0bd';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#aaa391';ctx.lineWidth=1;
+  for(let x=0;x<w;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+  for(let y=0;y<h;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+  // sketchy arena border and cover blocks
+  ctx.lineWidth=4;ctx.strokeStyle='#252525';ctx.strokeRect(13,13,w-26,h-26);
+  const blocks=[[.22,.25,.13,.11],[.65,.2,.16,.09],[.43,.62,.15,.13],[.12,.72,.12,.08],[.78,.68,.12,.1]];
+  blocks.forEach(([x,y,bw,bh])=>{ctx.fillStyle='#b0aa98';ctx.fillRect(w*x,h*y,w*bw,h*bh);ctx.strokeRect(w*x,h*y,w*bw,h*bh);ctx.beginPath();ctx.moveTo(w*x,h*y);ctx.lineTo(w*(x+bw),h*(y+bh));ctx.stroke()});
+  targets.forEach(t=>{if(t.alive)doodleTarget(t.x*w,t.y*h,t.r,t.phase)});
+  paperText('PAPER ARENA',w/2,25,11);
+ }else{
+  // transparent AR overlay; camera video is underneath
+  targets.forEach(t=>{if(t.alive)doodleTarget(t.x*w,t.y*h,t.r,t.phase)});
+  paperText('AR TAG ZONE',w/2,25,11);
+ }
+ // reticle is CSS overlay. Draw paper emitter at bottom-right
+ ctx.save();ctx.translate(w-52,h-43);ctx.rotate(-.15);ctx.fillStyle='#eee5c9';ctx.strokeStyle='#171717';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-30,-9);ctx.lineTo(7,-9);ctx.lineTo(7,-19);ctx.lineTo(28,-19);ctx.lineTo(28,4);ctx.lineTo(8,4);ctx.lineTo(8,18);ctx.lineTo(-5,18);ctx.lineTo(-10,4);ctx.lineTo(-30,4);ctx.closePath();ctx.fill();ctx.stroke();paperText('✦',18,-3,12);ctx.restore();
+}
+function setMode(next){mode=next;$('modeLabel').textContent=mode==='ar'?'AR CAMERA MODE':'VIRTUAL ARENA';$('modeBtn').textContent=mode==='ar'?'MODE: AR':'MODE: VIRTUAL';video.style.display=mode==='ar'?'block':'none';if(mode==='virtual'&&stream){stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('cameraBtn').textContent='START CAMERA'}targetSet();draw();say(mode==='ar'?'AR overlay selected. Start camera to continue.':'Virtual arena selected.')}
+$('modeBtn').onclick=()=>setMode(mode==='ar'?'virtual':'ar');
+$('cameraBtn').onclick=async()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('cameraBtn').textContent='START CAMERA';say('Camera stopped.');return}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=stream;await video.play();$('cameraBtn').textContent='STOP CAMERA';setMode('ar');say('Camera active. Targets are screen overlays, not world-anchored.')}catch(e){say('Camera unavailable or permission denied. Use HTTPS and allow camera access.');stream=null}}
+async function enableMotion(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw Error('permission denied')}
+ window.addEventListener('deviceorientation',onOrientation,true);motionOn=true;$('motionBtn').textContent='MOTION ENABLED';say('Motion aiming enabled. Calibrate your phone.')}catch(e){say('Motion access unavailable or permission denied. Try a supported mobile browser over HTTPS.')}}
+function onOrientation(e){if(e.alpha==null||e.beta==null)return;alpha=e.alpha;beta=e.beta;if(baseAlpha===null){baseAlpha=alpha;baseBeta=beta}drawAim()}
+function drawAim(){/* Orientation is sampled for calibration and status; the browser HUD reticle remains centered for a stable prototype. */}
+$('motionBtn').onclick=enableMotion;
+$('calibrate').onclick=()=>{baseAlpha=alpha;baseBeta=beta;say('Aiming reference calibrated. Keep your phone in a comfortable neutral position.')}
+function fire(){const now=Date.now();if(now-lastShot<330)return;lastShot=now;const w=canvas.clientWidth,h=canvas.clientHeight,cx=w/2,cy=h/2;
+ let best=null,dist=Infinity;targets.forEach(t=>{if(!t.alive)return;const d=Math.hypot(t.x*w-cx,t.y*h-cy);if(d<dist){dist=d;best=t}});
+ if(best&&dist<Math.min(w,h)*.22){best.alive=false;elims++;$('elims').textContent=elims;say('TAG! Target registered in local practice.')}else say('Miss! Adjust your aim and try again.');
+ if(targets.every(t=>!t.alive)){targetSet();say('New practice targets appeared.')}
+ draw()}
+$('fire').onclick=fire;
+$('switch').onclick=()=>{equip=(equip+1)%designs.length;$('equipName').textContent=designs[equip];say('Paper design changed. All designs have identical stats.');draw()};
+$('reset').onclick=()=>{hp=200;elims=0;xp=0;seconds=300;$('hp').textContent=hp;$('elims').textContent=elims;$('xp').textContent=xp;$('time').textContent='5:00';targetSet();say('Local practice reset. Online match rules are not active in this prototype.');draw()};
+function modal(title,html){$('modalTitle').textContent=title;$('modalText').innerHTML=html;$('modal').style.display='flex'}
+$('infoBtn').onclick=()=>modal('HOW TO PLAY',`<p><b>Virtual Arena:</b> practice aiming at the notebook targets and tap FIRE when the reticle is near one.</p><p><b>AR mode:</b> start the rear camera to see the live camera feed with doodle targets overlaid.</p><p><b>Phone movement:</b> enable motion permission, then calibrate. This prototype reads device orientation but keeps the reticle centered; full orientation-to-aim mapping and spatial AR tracking are future implementation work.</p><p><b>Important:</b> this is a local prototype. Online rooms, XP progression, real player hit detection, and shared AR alignment are not connected yet.</p>`);
+$('closeModal').onclick=()=>$('modal').style.display='none';$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').style.display='none'};
+targetSet();resize();
+})();
+</script>
+</body></html>
